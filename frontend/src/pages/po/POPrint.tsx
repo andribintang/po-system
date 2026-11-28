@@ -28,7 +28,16 @@ export function POPrintPage() {
   }, [id]);
 
   const snapshot = async () => {
-    const blob = await toBlob(doc.current!, { pixelRatio: 2, backgroundColor: '#ffffff' });
+    const node = doc.current!;
+    // Dokumen ditengahkan dengan margin auto; tanpa override, margin kiri ikut terbawa ke
+    // gambar sehingga isi PO bergeser ke kanan dan terpotong.
+    const blob = await toBlob(node, {
+      pixelRatio: 2,
+      backgroundColor: '#ffffff',
+      width: node.offsetWidth,
+      height: node.offsetHeight,
+      style: { margin: '0', boxShadow: 'none' },
+    });
     if (!blob) throw new Error('Gagal membuat gambar');
     return blob;
   };
