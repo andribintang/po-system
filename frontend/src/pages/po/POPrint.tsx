@@ -97,18 +97,23 @@ export function POPrintPage() {
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-4">
+          <div className="mt-3 grid grid-cols-2 gap-6">
             <div>
               <div className="font-semibold text-slate-500">KEPADA (VENDOR)</div>
               <div className="font-bold">{po.vendor.namaVendor}</div>
-              <div>Kode: {po.vendor.kodeVendor}</div>
+              {po.vendor.alamat && <div className="whitespace-pre-line">{po.vendor.alamat}</div>}
+              <ContactLine nama={po.vendor.pic} hp={po.vendor.noHp} />
             </div>
             <div>
-              <div className="font-semibold text-slate-500">DIKIRIM KE</div>
+              <div className="font-semibold text-slate-500">KIRIM KE</div>
               {po.isMulti ? (
-                <div className="font-bold">Multi cabang ({groups.length} cabang), lihat rincian</div>
+                <div className="font-bold">Multi cabang ({groups.length} cabang), lihat rincian di bawah</div>
               ) : (
-                <div className="font-bold">{po.branch?.kodeCabang} · {po.branch?.namaCabang}</div>
+                <>
+                  <div className="font-bold">{po.branch?.namaCabang}</div>
+                  <div className="whitespace-pre-line">{alamatCabang(po.branch ?? {}) || '-'}</div>
+                  <ContactLine nama={po.kabengByBranch?.[po.branchId]?.nama} hp={po.kabengByBranch?.[po.branchId]?.noHp} />
+                </>
               )}
             </div>
           </div>
@@ -162,6 +167,16 @@ export function POPrintPage() {
   );
 }
 
+const alamatCabang = (b: Row) => [b.alamat, b.kota, b.provinsi].filter(Boolean).join(', ');
+
+function ContactLine({ nama, hp }: { nama?: string | null; hp?: string | null }) {
+  return (
+    <div>
+      PIC: <b>{nama || '-'}</b> | HP: {hp || '-'}
+    </div>
+  );
+}
+
 const CELL = 'border border-slate-400 px-1.5 py-1 align-top';
 const HEADERS: [string, string, string][] = [
   ['No', 'text-center', '5%'],
@@ -176,7 +191,7 @@ const HEADERS: [string, string, string][] = [
 /** Baris item per cabang: kolom cabang & alamat kirim digabung (rowSpan) untuk semua produk cabang tsb. */
 function GroupRows({ g, kabeng, start }: { g: { branch: Row; rows: Row[] }; kabeng: { nama: string; noHp: string | null } | null; start: number }) {
   const b = g.branch;
-  const alamat = [b.alamat, b.kota, b.provinsi].filter(Boolean).join(', ');
+  const alamat = alamatCabang(b);
   const span = g.rows.length;
   return (
     <>

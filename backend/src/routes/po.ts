@@ -64,6 +64,8 @@ const listInclude = {
 
 const detailInclude = {
   ...listInclude,
+  vendor: { select: { id: true, kodeVendor: true, namaVendor: true, alamat: true, pic: true, noHp: true } },
+  branch: { select: { id: true, kodeCabang: true, namaCabang: true, alamat: true, kota: true, provinsi: true, npwp: true } },
   approvedBy: { select: { id: true, nama: true } },
   details: {
     include: {
