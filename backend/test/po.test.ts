@@ -104,6 +104,9 @@ test('PO multi cabang oleh Super Admin + visibilitas admin cabang', async () => 
   assert.equal(dp.branch.kota, 'Palembang');
   assert.deepEqual(det2.body.kabengByBranch[plb], { nama: 'KB Plb', noHp: '0812' });
   assert.equal(det2.body.kabengByBranch[jkt], null);
+  await prisma.vendor.update({ where: { id: vendorA }, data: { alamat: 'Ruko Bintaro', pic: 'Jeffri', noHp: '0813' } });
+  const det3 = await sa.get(`/api/po/${r.body.id}`);
+  assert.deepEqual([det3.body.vendor.alamat, det3.body.vendor.pic, det3.body.vendor.noHp], ['Ruko Bintaro', 'Jeffri', '0813']);
   assert.equal((await plbAdmin.post(`/api/po/${r.body.id}/status`).send({ to: 'MENUNGGU_APPROVAL' })).status, 403);
 });
 
