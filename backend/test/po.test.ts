@@ -94,6 +94,16 @@ test('PO multi cabang oleh Super Admin + visibilitas admin cabang', async () => 
   const det = await plbAdmin.get(`/api/po/${r.body.id}`);
   assert.equal(det.status, 200);
   assert.deepEqual(det.body.allowedTransitions, []); // hanya baca
+  // Data cetak: alamat/NPWP cabang + Kepala Bengkel aktif per cabang tujuan
+  await prisma.branch.update({ where: { id: plb }, data: { alamat: 'Jl. Merdeka 1', kota: 'Palembang', npwp: '01.234.567.8-901.000' } });
+  await prisma.employee.create({ data: { nama: 'KB Plb', branchId: plb, jabatan: 'KEPALA_BENGKEL', noHp: '0812' } });
+  await prisma.employee.create({ data: { nama: 'Mekanik', branchId: plb, jabatan: 'SERVICE_ADVISOR', noHp: '0899' } });
+  const det2 = await sa.get(`/api/po/${r.body.id}`);
+  const dp = det2.body.details.find((d: { branchId: number }) => d.branchId === plb);
+  assert.equal(dp.branch.npwp, '01.234.567.8-901.000');
+  assert.equal(dp.branch.kota, 'Palembang');
+  assert.deepEqual(det2.body.kabengByBranch[plb], { nama: 'KB Plb', noHp: '0812' });
+  assert.equal(det2.body.kabengByBranch[jkt], null);
   assert.equal((await plbAdmin.post(`/api/po/${r.body.id}/status`).send({ to: 'MENUNGGU_APPROVAL' })).status, 403);
 });
 

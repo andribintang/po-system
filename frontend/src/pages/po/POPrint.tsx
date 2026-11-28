@@ -107,24 +107,25 @@ export function POPrintPage() {
           <table className="mt-4 w-full border-collapse">
             <thead>
               <tr className="bg-slate-100">
-                {['No', 'Kode', 'Nama Produk', 'Qty Dus', 'Isi/Dus', 'Total Pcs', 'Harga/Pcs', 'Subtotal'].map((h, i) => (
-                  <th key={h} className={`border border-slate-400 px-1.5 py-1 ${i >= 3 ? 'text-right' : 'text-left'}`}>{h}</th>
+                {HEADERS.map(([h, align, w]) => (
+                  <th key={h} className={`${CELL} ${align}`} style={{ width: w }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {groups.map((g, gi) => (
-                <GroupRows key={g.branch.id} g={g} showHeader={po.isMulti} start={starts[gi]} />
+                <GroupRows key={g.branch.id} g={g} kabeng={po.kabengByBranch?.[g.branch.id] ?? null} start={starts[gi]} />
               ))}
             </tbody>
             <tfoot>
               <tr className="font-bold">
-                <td colSpan={3} className="border border-slate-400 px-1.5 py-1 text-right">TOTAL</td>
-                <td className="border border-slate-400 px-1.5 py-1 text-right">{angka(po.totalDus)}</td>
-                <td className="border border-slate-400" />
-                <td className="border border-slate-400 px-1.5 py-1 text-right">{angka(po.totalPcs)}</td>
-                <td className="border border-slate-400" />
-                <td className="border border-slate-400 px-1.5 py-1 text-right">{rupiah(po.grandTotal)}</td>
+                <td colSpan={4} className={`${CELL} text-center`}>TOTAL PO</td>
+                <td className={`${CELL} text-center`}>
+                  <div>{angka(po.totalDus)} Dus</div>
+                  <div>({angka(po.totalPcs)} Pcs)</div>
+                </td>
+                <td className={CELL} />
+                <td className={`${CELL} text-right`}>{rupiah(po.grandTotal)}</td>
               </tr>
             </tfoot>
           </table>
@@ -152,26 +153,47 @@ export function POPrintPage() {
   );
 }
 
-function GroupRows({ g, showHeader, start }: { g: { branch: Row; rows: Row[] }; showHeader: boolean; start: number }) {
+const CELL = 'border border-slate-400 px-1.5 py-1 align-top';
+const HEADERS: [string, string, string][] = [
+  ['No', 'text-center', '5%'],
+  ['Cabang Penerima', 'text-left', '20%'],
+  ['Alamat Kirim', 'text-left', '29%'],
+  ['Nama Produk', 'text-left', '15%'],
+  ['Qty/Dus (Pcs)', 'text-center', '11%'],
+  ['Harga/Pcs', 'text-right', '9%'],
+  ['Subtotal', 'text-right', '11%'],
+];
+
+/** Baris item per cabang: kolom cabang & alamat kirim digabung (rowSpan) untuk semua produk cabang tsb. */
+function GroupRows({ g, kabeng, start }: { g: { branch: Row; rows: Row[] }; kabeng: { nama: string; noHp: string | null } | null; start: number }) {
+  const b = g.branch;
+  const alamat = [b.alamat, b.kota, b.provinsi].filter(Boolean).join(', ');
+  const span = g.rows.length;
   return (
     <>
-      {showHeader && (
-        <tr>
-          <td colSpan={8} className="border border-slate-400 bg-slate-50 px-1.5 py-1 font-semibold">
-            Cabang: {g.branch.kodeCabang} · {g.branch.namaCabang}
-          </td>
-        </tr>
-      )}
       {g.rows.map((d, i) => (
         <tr key={d.id}>
-          <td className="border border-slate-400 px-1.5 py-1">{start + i + 1}</td>
-          <td className="border border-slate-400 px-1.5 py-1">{d.product.kodeProduk}</td>
-          <td className="border border-slate-400 px-1.5 py-1">{d.namaProduk}</td>
-          <td className="border border-slate-400 px-1.5 py-1 text-right">{angka(d.qtyDus)}</td>
-          <td className="border border-slate-400 px-1.5 py-1 text-right">{d.isiPerDus}</td>
-          <td className="border border-slate-400 px-1.5 py-1 text-right">{angka(d.totalPcs)}</td>
-          <td className="border border-slate-400 px-1.5 py-1 text-right">{rupiah(d.harga)}</td>
-          <td className="border border-slate-400 px-1.5 py-1 text-right">{rupiah(d.subtotal)}</td>
+          <td className={`${CELL} text-center`}>{start + i + 1}</td>
+          {i === 0 && (
+            <>
+              <td rowSpan={span} className={CELL}>
+                <div className="font-bold">{b.namaCabang}</div>
+                {b.npwp && <div className="mt-2">NPWP: <span className="whitespace-nowrap">{b.npwp}</span></div>}
+              </td>
+              <td rowSpan={span} className={CELL}>
+                <div className="whitespace-pre-line">{alamat || '-'}</div>
+                <div className="mt-1">Kabeng: <b>{kabeng?.nama ?? '-'}</b></div>
+                <div>No HP: {kabeng?.noHp || '-'}</div>
+              </td>
+            </>
+          )}
+          <td className={CELL}>{d.namaProduk}</td>
+          <td className={`${CELL} text-center font-semibold`}>
+            <div>{angka(d.qtyDus)} Dus</div>
+            <div>({angka(d.totalPcs)} Pcs)</div>
+          </td>
+          <td className={`${CELL} text-right`}>{rupiah(d.harga)}</td>
+          <td className={`${CELL} text-right font-semibold`}>{rupiah(d.subtotal)}</td>
         </tr>
       ))}
     </>
