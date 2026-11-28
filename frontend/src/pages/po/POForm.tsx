@@ -15,7 +15,7 @@ export function POFormPage() {
   const nav = useNavigate();
   const isSA = user?.role === 'SUPER_ADMIN';
   const vendors = useOptions('/vendors', (v) => `${v.kodeVendor} - ${v.namaVendor}`);
-  const branches = useOptions('/branches', (b) => `${b.kodeCabang} - ${b.namaCabang}`);
+  const branches = useOptions('/branches', (b) => (b.kota ? `${b.namaCabang} - ${b.kota}` : b.namaCabang));
 
   const [isMulti, setIsMulti] = useState(false);
   const [vendorId, setVendorId] = useState('');

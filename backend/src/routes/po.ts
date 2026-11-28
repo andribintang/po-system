@@ -67,7 +67,7 @@ const detailInclude = {
   approvedBy: { select: { id: true, nama: true } },
   details: {
     include: {
-      branch: { select: { id: true, kodeCabang: true, namaCabang: true } },
+      branch: { select: { id: true, kodeCabang: true, namaCabang: true, alamat: true, kota: true, provinsi: true, npwp: true } },
       product: { select: { id: true, kodeProduk: true, unit: true, merek: true } },
     },
     orderBy: [{ branchId: 'asc' }, { id: 'asc' }],
@@ -342,10 +342,24 @@ router.get(
       include: detailInclude,
     });
     if (!po) throw notFound('PO');
+    // Kepala Bengkel aktif per cabang tujuan (untuk alamat kirim di cetakan PO)
+    const branchIds = [...new Set(po.details.map((d) => d.branchId))];
+    const kabengs = await prisma.employee.findMany({
+      where: { branchId: { in: branchIds }, jabatan: 'KEPALA_BENGKEL', status: 'ACTIVE', deletedAt: null },
+      select: { branchId: true, nama: true, noHp: true },
+      orderBy: { id: 'asc' },
+    });
+    const kabengByBranch = Object.fromEntries(
+      branchIds.map((b) => {
+        const k = kabengs.find((e) => e.branchId === b);
+        return [b, k ? { nama: k.nama, noHp: k.noHp } : null];
+      }),
+    );
     const user = req.user!;
     const canAct = user.role === 'SUPER_ADMIN' || (!po.isMulti && po.branchId === user.branchId);
     res.json({
       ...po,
+      kabengByBranch,
       cashbackClaimed: po._count.receiptPOs > 0,
       canEdit: canAct && po.status === 'DRAFT',
       canDelete: canAct && (po.status === 'DRAFT' || (user.role === 'SUPER_ADMIN' && po.status === 'CANCEL')),
