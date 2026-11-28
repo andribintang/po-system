@@ -148,7 +148,7 @@ router.get(
         q.q ? { OR: [{ receiptNo: { contains: q.q } }, { catatan: { contains: q.q } }, { pos: { some: { po: { poNumber: { contains: q.q } } } } }] } : {},
       ],
     };
-    const [items, total, sum] = await Promise.all([
+    const [rows, total, sum, qtySum] = await Promise.all([
       prisma.cashbackReceipt.findMany({
         where,
         include: {
@@ -163,8 +163,23 @@ router.get(
       }),
       prisma.cashbackReceipt.count({ where }),
       prisma.cashbackReceipt.aggregate({ where, _sum: { totalCashback: true } }),
+      prisma.cashbackReceiptDetail.aggregate({ where: { receipt: where }, _sum: { qtyPcs: true } }),
     ]);
-    res.json({ items, total, page: q.page, pageSize: q.pageSize, summary: { totalCashback: sum._sum.totalCashback ?? '0' } });
+    // Total qty (pcs) per klaim = jumlah pcs seluruh baris detail klaim
+    const qtyRows = await prisma.cashbackReceiptDetail.groupBy({
+      by: ['receiptId'],
+      where: { receiptId: { in: rows.map((r) => r.id) } },
+      _sum: { qtyPcs: true },
+    });
+    const qtyBy = new Map(qtyRows.map((x) => [x.receiptId, x._sum.qtyPcs ?? 0]));
+    const items = rows.map((r) => ({ ...r, totalQtyPcs: qtyBy.get(r.id) ?? 0 }));
+    res.json({
+      items,
+      total,
+      page: q.page,
+      pageSize: q.pageSize,
+      summary: { totalCashback: sum._sum.totalCashback ?? '0', totalQtyPcs: qtySum._sum.qtyPcs ?? 0 },
+    });
   }),
 );
 

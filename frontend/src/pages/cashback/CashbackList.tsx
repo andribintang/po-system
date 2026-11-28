@@ -50,7 +50,7 @@ function ReceiptList() {
   const vendors = useOptions('/vendors', (v) => v.namaVendor);
   const [f, setF] = useState({ q: '', vendorId: '', periode: '' });
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<{ items: Row[]; total: number; pageSize: number; summary: { totalCashback: string } } | null>(null);
+  const [data, setData] = useState<{ items: Row[]; total: number; pageSize: number; summary: { totalCashback: string; totalQtyPcs: number } } | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
@@ -87,6 +87,7 @@ function ReceiptList() {
             <tr>
               <th className="px-3 py-2">No. Klaim</th><th className="px-3 py-2">Tanggal</th><th className="px-3 py-2">Periode</th>
               <th className="px-3 py-2">Vendor</th><th className="px-3 py-2">PO</th><th className="px-3 py-2">Metode</th>
+              <th className="px-3 py-2 text-right whitespace-nowrap">Total Qty (Pcs)</th>
               <th className="px-3 py-2 text-right">Total Cashback</th>
             </tr>
           </thead>
@@ -99,14 +100,15 @@ function ReceiptList() {
                 <td className="px-3 py-2">{r.vendor.namaVendor}</td>
                 <td className="px-3 py-2 text-xs">{[...new Set(r.pos.map((p: Row) => p.po.poNumber))].join(', ') || <i className="text-slate-400">tanpa PO</i>}</td>
                 <td className="px-3 py-2">{r.metodePengiriman === 'CASH' ? 'Tunai' : 'Transfer'}</td>
+                <td className="px-3 py-2 text-right">{angka(r.totalQtyPcs)}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">{rupiah(r.totalCashback)}</td>
               </tr>
             ))}
-            {data && !data.items.length && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">Belum ada klaim cashback</td></tr>}
+            {data && !data.items.length && <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">Belum ada klaim cashback</td></tr>}
           </tbody>
         </table>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 text-xs text-slate-500">
-          <span>{data?.total ?? 0} klaim · Total {rupiah(data?.summary.totalCashback ?? 0)}</span>
+          <span>{data?.total ?? 0} klaim · Total {angka(data?.summary.totalQtyPcs ?? 0)} pcs · {rupiah(data?.summary.totalCashback ?? 0)}</span>
           <Pager page={page} pages={pages} set={setPage} />
         </div>
       </div>

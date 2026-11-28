@@ -30,6 +30,7 @@ export function CashbackDetailPage() {
 
   if (!r) return <div className="p-6 text-slate-500">{error || 'Memuat...'}</div>;
   const sum = (k: string) => r.distributions.reduce((a: number, d: Row) => a + Number(d[k]), 0);
+  const totalPcs = r.distributions.reduce((a: number, d: Row) => a + d.qtyPcs, 0);
 
   return (
     <div className="space-y-4">
@@ -70,7 +71,8 @@ export function CashbackDetailPage() {
         {r.catatan && <div className="col-span-full"><div className="text-xs text-slate-500">Catatan</div>{r.catatan}</div>}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label={isKB ? 'Total Qty (Pcs) cabang Anda' : 'Total Qty (Pcs)'} value={angka(totalPcs)} tone="blue" />
         {!isKB && <Stat label="Total klaim vendor" value={rupiah(r.totalCashback)} tone="blue" />}
         <Stat label={isKB ? 'Hak Kepala Bengkel cabang Anda' : 'Hak Kepala Bengkel'} value={rupiah(sum('totalFeeKabeng'))} tone="amber" />
         {!isKB && <Stat label="Hak Perusahaan" value={rupiah(sum('totalFeePerusahaan'))} tone="emerald" />}
@@ -102,6 +104,18 @@ export function CashbackDetailPage() {
               </tr>
             ))}
           </tbody>
+          {r.distributions.length > 0 && (
+            <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
+              <tr>
+                <td className="px-3 py-2" colSpan={3}>Total</td>
+                <td className="px-3 py-2 text-right">{angka(totalPcs)}</td>
+                <td />
+                <td className="px-3 py-2 text-right whitespace-nowrap">{rupiah(sum('totalFeeKabeng'))}</td>
+                {!isKB && <td className="px-3 py-2 text-right whitespace-nowrap">{rupiah(sum('totalFeePerusahaan'))}</td>}
+                <td />
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </div>

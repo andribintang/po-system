@@ -123,6 +123,11 @@ test('simpan klaim → distribusi UNPAID per cabang & produk, notifikasi, dan PO
   assert.equal(dist.length, 2);
   assert.ok(dist.every((d) => d.status === 'UNPAID' && d.branchId === jkt && d.poId === poSingle));
   assert.equal(dist[0].totalFeeKabeng.toString(), '96000');
+  // Total qty (pcs) di daftar klaim = jumlah pcs semua baris detail
+  const pcs = dist.reduce((a, d) => a + d.qtyPcs, 0);
+  const lst = await adm.get('/api/cashback');
+  assert.equal(lst.body.items[0].totalQtyPcs, pcs);
+  assert.equal(lst.body.summary.totalQtyPcs, pcs);
 
   // Klaim ulang ditolak
   const again = await adm.post('/api/cashback').send(claim({ poBranches: [{ poId: poSingle, branchId: jkt }] }));
